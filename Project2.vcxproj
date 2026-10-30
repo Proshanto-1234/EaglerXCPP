@@ -32,7 +32,7 @@
     <ConfigurationType>Application</ConfigurationType>
     <UseDebugLibraries>false</UseDebugLibraries>
     <PlatformToolset>v143</PlatformToolset>
-    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <WholeProgramOptimization>true</WholeProgramOptimization> <!-- Enables /LTCG and /GL globally -->
     <CharacterSet>Unicode</CharacterSet>
     <PreferredToolArchitecture>x64</PreferredToolArchitecture>
   </PropertyGroup>
@@ -81,30 +81,35 @@
     </Link>
   </ItemDefinitionGroup>
 
-  <!-- Release Configuration Settings (Matches README Specifications) -->
+  <!-- Release Configuration Settings (Aggressive Optimizations) -->
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <ClCompile>
       <WarningLevel>Level3</WarningLevel>
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
-      <Optimization>MaxSpeed</Optimization> <!-- /O2 -->
-      <FavorSizeOrSpeed>Speed</FavorSizeOrSpeed> <!-- /Ot -->
-      <OmitFramePointers>true</OmitFramePointers> <!-- /Oy -->
+      <Optimization>Full</Optimization> <!-- Maps to /Ox -->
+      <FavorSizeOrSpeed>Speed</FavorSizeOrSpeed> <!-- Maps to /Ot -->
+      <OmitFramePointers>true</OmitFramePointers> <!-- Maps to /Oy -->
       <SDLCheck>false</SDLCheck>
-      <RuntimeLibrary>MultiThreaded</RuntimeLibrary> <!-- /MT Static Link -->
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary> <!-- Maps to /MT -->
       <PreprocessorDefinitions>NDEBUG;_CONSOLE;WIN32_LEAN_AND_MEAN;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
-      <EnableEnhancedInstructionSet>AdvancedVectorExtensions2</EnableEnhancedInstructionSet> <!-- /arch:AVX2 -->
+      <EnableEnhancedInstructionSet>AdvancedVectorExtensions2</EnableEnhancedInstructionSet> <!-- Maps to /arch:AVX2 -->
       <CompileAs>CompileAsCpp</CompileAs>
       <BufferSecurityCheck>false</BufferSecurityCheck> <!-- Removes security cookie overhead for hot loops -->
+      <FloatingPointModel>Fast</FloatingPointModel> <!-- Maps to /fp:fast -->
+      <StringPooling>true</StringPooling> <!-- Maps to /GF -->
+      <OptimizeGlobalData>true</OptimizeGlobalData> <!-- Maps to /Gw -->
+      <AdditionalOptions>%(AdditionalOptions)</AdditionalOptions>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>false</GenerateDebugInformation>
-      <EnableCOMDATFolding>true</EnableCOMDATFolding>
-      <OptimizeReferences>true</OptimizeReferences>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding> <!-- Maps to /OPT:ICF -->
+      <OptimizeReferences>true</OptimizeReferences> <!-- Maps to /OPT:REF -->
       <SetChecksum>true</SetChecksum>
+      <LinkTimeCodeGeneration>UseLinkTimeCodeGeneration</LinkTimeCodeGeneration> <!-- Maps to /LTCG -->
     </Link>
   </ItemDefinitionGroup>
 
@@ -118,7 +123,7 @@
   <ItemGroup>
     <ClInclude Include="DEFINITIONS.hpp" />
     <ClInclude Include="SYSTEMINFO_VIEW.hpp" />
-    <ClInclude Include="MACRODefinitions.hpp" />
+    <ClInclude Include="GPU_CHUNK_SERIALIZER.hpp"/>
   </ItemGroup>
 
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
