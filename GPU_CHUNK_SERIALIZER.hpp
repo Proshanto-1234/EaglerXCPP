@@ -24,18 +24,16 @@ limitations under the License. */
 #pragma comment(lib, "dxguid.lib")
 #pragma comment(lib, "d3dcompiler.lib")
 
-using Microsoft::WRL::ComPtr;
-
 class GPUChunkSerializer {
 private:
-    ComPtr<ID3D11Device> m_device;
-    ComPtr<ID3D11DeviceContext> m_deviceContext;
-    ComPtr<ID3D11ComputeShader> m_computeShader;
-    ComPtr<ID3D11Buffer> m_inputBuffer;
-    ComPtr<ID3D11Buffer> m_outputBuffer;
-    ComPtr<ID3D11Buffer> m_stagingBuffer;
-    ComPtr<ID3D11UnorderedAccessView> m_inputUAV;
-    ComPtr<ID3D11UnorderedAccessView> m_outputUAV;
+    Microsoft::WRL::ComPtr<ID3D11Device> m_device;
+    Microsoft::WRL::ComPtr<ID3D11DeviceContext> m_deviceContext;
+    Microsoft::WRL::ComPtr<ID3D11ComputeShader> m_computeShader;
+    Microsoft::WRL::ComPtr<ID3D11Buffer> m_inputBuffer;
+    Microsoft::WRL::ComPtr<ID3D11Buffer> m_outputBuffer;
+    Microsoft::WRL::ComPtr<ID3D11Buffer> m_stagingBuffer;
+    Microsoft::WRL::ComPtr<ID3D11UnorderedAccessView> m_inputUAV;
+    Microsoft::WRL::ComPtr<ID3D11UnorderedAccessView> m_outputUAV;
     bool m_isInitialized = false;
     bool m_isAvailable = false;
 
@@ -43,7 +41,7 @@ private:
         RWByteAddressBuffer inputBlocks : register(u0);
         RWByteAddressBuffer outputPacked : register(u1);
 
-        [numthreads(256, 1, 1)]
+        [numthreads(128, 1, 1)]
         void ChunkPackKernel(uint3 DTid : SV_DispatchThreadID)
         {
             uint gid = DTid.x;
@@ -78,20 +76,20 @@ public:
         if (m_isInitialized) return m_isAvailable;
 
         D3D_FEATURE_LEVEL featureLevel;
-        HRESULT hr = D3D11CreateDevice(
+        long hr = D3D11CreateDevice(
             nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr,
             D3D11_CREATE_DEVICE_SINGLETHREADED, nullptr, 0,
             D3D11_SDK_VERSION, m_device.GetAddressOf(),
             &featureLevel, m_deviceContext.GetAddressOf()
         );
 
-        if (FAILED(hr)) {
+        if (hr < 0) {
             m_isInitialized = true;
             m_isAvailable = false;
             return false;
         }
 
-        ComPtr<ID3DBlob> shaderBlob, errorBlob;
+        Microsoft::WRL::ComPtr<ID3DBlob> shaderBlob, errorBlob;
         hr = D3DCompile(
             COMPUTE_SHADER_SOURCE, strlen(COMPUTE_SHADER_SOURCE),
             nullptr, nullptr, nullptr, "ChunkPackKernel", "cs_5_0",
@@ -99,7 +97,7 @@ public:
             shaderBlob.GetAddressOf(), errorBlob.GetAddressOf()
         );
 
-        if (FAILED(hr)) {
+        if (hr < 0) {
             m_isInitialized = true;
             m_isAvailable = false;
             return false;
@@ -110,7 +108,7 @@ public:
             nullptr, m_computeShader.GetAddressOf()
         );
 
-        if (FAILED(hr)) return false;
+        if (hr < 0) return false;
 
         D3D11_BUFFER_DESC inputDesc = {};
         inputDesc.ByteWidth = 4096;
@@ -164,7 +162,7 @@ public:
         m_deviceContext->CopyResource(m_stagingBuffer.Get(), m_outputBuffer.Get());
 
         D3D11_MAPPED_SUBRESOURCE mapped = {};
-        HRESULT hr = m_deviceContext->Map(m_stagingBuffer.Get(), 0, D3D11_MAP_READ, D3D11_MAP_FLAG_DO_NOT_WAIT, &mapped);
+        long hr = m_deviceContext->Map(m_stagingBuffer.Get(), 0, D3D11_MAP_READ, D3D11_MAP_FLAG_DO_NOT_WAIT, &mapped);
 
         if (hr == DXGI_ERROR_WAS_STILL_DRAWING) {
             ID3D11UnorderedAccessView* nullUAVs[] = { nullptr, nullptr };
@@ -172,7 +170,7 @@ public:
             return false;
         }
 
-        if (FAILED(hr)) return false;
+        if (hr < 0) return false;
 
         memcpy(packedOutput, mapped.pData, 6656);
         m_deviceContext->Unmap(m_stagingBuffer.Get(), 0);
