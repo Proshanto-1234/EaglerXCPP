@@ -139,7 +139,7 @@ static void BroadcastChatMessage(const std::string& sender, const std::string& m
     mcWriteCursor += mcLengthVarIntLen;
     *mcWriteCursor = mcPacketId;
     mcWriteCursor += 1;
-    std::copy_n(stringVarInt, stringVarIntLen, mcWriteCursor););
+    std::copy_n(stringVarInt, stringVarIntLen, mcWriteCursor);
 
     char* frameStart = staticBuffer + mcHeaderStartOffset;
 
