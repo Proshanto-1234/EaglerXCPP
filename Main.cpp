@@ -78,7 +78,7 @@ constexpr unsigned long RIO_SLICE_SIZE = 32768;            // 32 KB per socket s
 
 // Extended Context struct containing native RIO Request Queue handles
 struct RIO_CONNECTION_CONTEXT {
-	OVERLAPPED overlapped;
+	_OVERLAPPED overlapped;
 	unsigned long long socket;
 	uint8_t* buffer;
 	size_t rxBufferOffset;
@@ -100,7 +100,7 @@ static bool InitializeRIOSubsystem(unsigned long long dummySock) {
 		&dwBytes, NULL, NULL
 	);
 
-	if (result == unsigned long long_ERROR) return false;
+	if (result == SOCKET_ERROR) return false;
 
 	// Allocate page-aligned, contiguous RAM pool (4KB Aligned)
 	g_rioBufferPool = reinterpret_cast<uint8_t*>(_aligned_malloc(RIO_POOL_SIZE, 4096));
@@ -206,7 +206,7 @@ int main(int argc, char* argv[]) {
 
 	GlobalWorldMemory = reinterpret_cast<unsigned char*>(_aligned_malloc(64 * 64 * 65536, 32));
 	hGenerationThreadSignal = CreateEvent(NULL, TRUE, FALSE, NULL);
-	unsigned long threadId = 0;
+	unsigned int threadId = 0;
 	void* hGenThread = reinterpret_cast<void*>(_beginthreadex(NULL, 0, (_beginthreadex_proc_type)WorldGenerationWorkerThread, NULL, 0, &threadId));
 	if (hGenThread) {
     	WaitForSingleObject(hGenThread, INFINITE);
@@ -232,7 +232,7 @@ int main(int argc, char* argv[]) {
 
 		hIOCP = CreateIoCompletionPort(((void*)(long long)-1), NULL, 0, 0);
 	listenSock = WSASocketW(AF_INET, SOCK_STREAM, IPPROTO_TCP, NULL, 0, WSA_FLAG_REGISTERED_IO);
-	if (listenSock == INVALID_unsigned long long) {
+	if (listenSock == INVALID_SOCKET) {
 		currentWindow.message = L"CRITICAL ERROR: Failed to create listening socket.\n";
 		WriteConsoleW(currentWindow.hErr, currentWindow.message.c_str(),
 			static_cast<unsigned long>(currentWindow.message.size()), &currentWindow.written, NULL);
@@ -269,7 +269,7 @@ int main(int argc, char* argv[]) {
 	for (int i = 0; i < 32; ++i) {
 		RIO_CONNECTION_CONTEXT* ctx = new RIO_CONNECTION_CONTEXT();
 		ctx->socket = WSASocketW(AF_INET, SOCK_STREAM, IPPROTO_TCP, NULL, 0, WSA_FLAG_REGISTERED_IO);
-		if (ctx->socket == INVALID_unsigned long long) {
+		if (ctx->socket == INVALID_SOCKET) {
     	delete ctx;
     	return ERROR_CRITICAL_MEMORY_FAILURE;
 	}
@@ -331,7 +331,7 @@ int main(int argc, char* argv[]) {
 					ctx->operation = OP_SOKT_RECYCLE;
 					ctx->rxBufferOffset = 0;
 					std::memset(&ctx->overlapped, 0, sizeof(_OVERLAPPED));
-					(void)TransmitFile(ctx->socket, NULL, 0, 0, &ctx->overlapped, NULL, TF_DISCONNECT | TF_REUSE_unsigned long long);
+					(void)TransmitFile(ctx->socket, NULL, 0, 0, &ctx->overlapped, NULL, TF_DISCONNECT | TF_REUSE_SOCKET);
 					continue;
 				}
 
@@ -366,7 +366,7 @@ int main(int argc, char* argv[]) {
 
 							ctx->operation = OP_SOKT_RECYCLE;
 							ctx->rxBufferOffset = 0;
-							(void)TransmitFile(ctx->socket, NULL, 0, 0, &ctx->overlapped, NULL, TF_DISCONNECT | TF_REUSE_unsigned long long);
+							(void)TransmitFile(ctx->socket, NULL, 0, 0, &ctx->overlapped, NULL, TF_DISCONNECT | TF_REUSE_SOCKET);
 							break;
 						}
 						uint8_t lenByte = ptr[1] & 0x7F;
@@ -433,7 +433,7 @@ int main(int argc, char* argv[]) {
 					ctx->wsaBuf.buf = reinterpret_cast<char*>(ctx->buffer);
 					ctx->wsaBuf.len = RIO_SLICE_SIZE;
 
-					(void)setsockopt(ctx->socket, SOL_unsigned long long, SO_UPDATE_ACCEPT_CONTEXT, (char*)&listenSock, sizeof(listenSock));
+					(void)setsockopt(ctx->socket, SOL_SOCKET, SO_UPDATE_ACCEPT_CONTEXT, (char*)&listenSock, sizeof(listenSock));
 					
 					// FIXED: AcceptEx completion must re-arm AcceptEx first, then post RIO Receive on connected socket
 					(void)lpfnAcceptEx(listenSock, ctx->socket, ctx->buffer, 0,
@@ -461,7 +461,7 @@ int main(int argc, char* argv[]) {
 
 	// Clean up resources
 	for (auto ctx : pool) {
-		if (ctx->socket != INVALID_unsigned long long) closesocket(ctx->socket);
+		if (ctx->socket != INVALID_SOCKET) closesocket(ctx->socket);
 		delete ctx;
 	}
 
