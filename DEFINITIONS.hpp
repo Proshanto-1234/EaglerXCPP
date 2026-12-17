@@ -46,8 +46,8 @@ constexpr unsigned long WEBSOCKET_NOCRLF = 0x40000000;
 constexpr size_t PLAYER_STATUS_NORMAL = 0x00;
 constexpr size_t PLAYER_STATUS_OPERATOR = 0x01;
 
-constexpr DWORD RIO_POOL_SIZE = 64 * 1024 * 1024;
-constexpr DWORD RIO_SLICE_SIZE = 32768;
+constexpr unsigned long RIO_POOL_SIZE = 64 * 1024 * 1024;
+constexpr unsigned long RIO_SLICE_SIZE = 32768;
 
 #if defined(min)
 #undef min
@@ -82,9 +82,9 @@ struct CONNECTION_CONTEXT {
 	_WSABUF wsaBuf;
 	SOCKET_OPERATION operation;
 
-	RIO_RQ requestQueue;
-	RIO_BUF rioBuf;
-	DWORD bufferSliceIndex;
+	RIO_RQ_t* requestQueue;
+	_RIO_BUF rioBuf;
+	unsigned long bufferSliceIndex;
 
 	CONNECTION_CONTEXT()
 		: socket(INVALID_SOCKET),
